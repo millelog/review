@@ -26,6 +26,13 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
   https://<vercel_project>-git-<branch>-cascade-online.vercel.app/   # want 200, not 302
 ```
 
+Keep protection off. Framing a protected preview with the automation bypass
+secret (`?x-vercel-protection-bypass=…&x-vercel-set-bypass-cookie=samesitenone`)
+works in Chrome and Firefox, but Safari and every iOS browser block the cookie it
+sets as third-party, so the frame shows Vercel's login (tested 2026-11-05). The
+site's PR previews are scrubbed copies of prod for exactly this reason
+(project-starter `docs/70-deploy-vercel.md`, "Client review branch").
+
 ## 2. The site's repo: framing + embed bridge
 
 Without both of these the review page frames blank or takes no comments. Copy
@@ -79,3 +86,17 @@ curl -sS -H "Authorization: Bearer $REVIEW_AGENT_KEY" \
 
 Hand the client `https://review.cascadeonline.dev/r/<token>`. Staff copy with
 internal notes: `/admin/r/<token>`.
+
+## Moving a site to another Vercel project
+
+Tokens and comments are keyed by project id + branch, so pointing an existing
+project row at a different Vercel project keeps every link and thread (`$C` as in step 3):
+
+```bash
+ssh gpu1 "docker exec $C node -e \"
+const db=require('/app/node_modules/.pnpm/better-sqlite3@13.0.3/node_modules/better-sqlite3')(process.env.DATABASE_PATH);
+console.log(db.prepare('UPDATE projects SET vercel_project=? WHERE slug=?').run('<new vercel_project>','<slug>'));
+\""
+```
+
+Build the branch in the new project first, then verify as in step 4.
