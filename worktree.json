@@ -1,0 +1,3 @@
+{
+  "setup": "set -e\n# gitignored secrets and the dev SQLite db live only in the main checkout; symlink so every worktree sees them\nfor f in .env data; do\n  [ -e \"$WORKTREE_ROOT_PATH/$f\" ] && [ ! -e \"$f\" ] && ln -s \"$WORKTREE_ROOT_PATH/$f\" \"$f\"\ndone\n# ponytail: hashed port per workspace, 1-in-500 collision; load with `set -a; . ./.env.ports; set +a`\nprintf 'PORT=%s\\n' \"$(( 4000 + $(printf %s \"$WORKTREE_PATH\" | cksum | cut -d' ' -f1) % 500 * 10 ))\" > .env.ports\ncommand -v pnpm >/dev/null || { eval \"$(\"$HOME/.local/share/fnm/fnm\" env --shell bash)\"; PATH=\"$HOME/.local/share/pnpm:$PATH\"; }\npnpm install --frozen-lockfile\n"
+}
